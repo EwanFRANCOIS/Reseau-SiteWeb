@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Révision Architecture Réseau – BUT2</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7fb;--card:#fff;--tx:#1b2030;--mu:#5b6478;--ac:#2a5bd7;--ok:#17803d;--okb:#e3f6ea;--ko:#c0262d;--kob:#fde8e9;--bd:#dde1ec;--code:#0f1623;--codet:#bdf0c8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1420;--card:#171e2f;--tx:#e8ecf6;--mu:#9aa5bd;--ac:#7ea2ff;--ok:#5fd68a;--okb:#12301f;--ko:#ff7b82;--kob:#3a1519;--bd:#2a3350;--code:#0a0e17}}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:.2em 0}
+.sub{color:var(--mu);margin:0 0 14px}
+nav{display:flex;gap:8px;margin:12px 0}
+nav button,.chip,.btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}
+nav button{flex:1;font-weight:600}
+nav button.on,.chip.on,.btn.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{padding:5px 11px;font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+.tag{font-size:.75rem;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:11px 13px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ac)}
+.opt.ok{background:var(--okb);border-color:var(--ok)}
+.opt.ko{background:var(--kob);border-color:var(--ko)}
+.exp{margin-top:10px;padding:10px 12px;border-left:4px solid var(--ac);background:var(--bg);border-radius:6px}
+.bar{height:8px;background:var(--bd);border-radius:5px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+pre{background:var(--code);color:var(--codet);padding:12px;border-radius:10px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+input[type=text]{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input.ok{border-color:var(--ok);background:var(--okb)}
+input.ko{border-color:var(--ko);background:var(--kob)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.fb{margin-top:6px;font-size:.9rem}
+.score{font-weight:700;color:var(--ac)}
+details{margin-top:8px;color:var(--mu)}
+.big{font-size:2rem;font-weight:800;text-align:center;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>🛜 Révision Architecture Réseau</h1>
+<p class="sub">DHCP · NAT · IPv6 · ICMPv6/NDP · Routage (RIP/OSPF) · VLAN · Inter-VLAN · STP · EtherChannel · DTP</p>
+<nav><button id="tq" class="on">QCM</button><button id="tt">TP Packet Tracer</button></nav>
+<section id="qcm"></section>
+<section id="tp" hidden></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- QCM : [thème, question, [options], index bonne réponse, explication] ---------- */
+const Q=[
+["DHCP","Dans quel ordre s’échangent les messages DHCP (DORA) ?",["Discover → Offer → Request → Ack","Discover → Request → Offer → Ack","Offer → Discover → Ack → Request","Request → Discover → Ack → Offer"],0,"Le client diffuse DISCOVER (depuis 0.0.0.0), le serveur répond OFFER, le client envoie REQUEST, le serveur confirme par ACK (ou NAK)."],
+["DHCP","Quels ports UDP DHCP utilise-t-il ?",["Serveur 67, client 68","Serveur 68, client 67","TCP 67 et 68","UDP 53 et 80"],0,"DHCP est un protocole applicatif au-dessus d’UDP : le serveur écoute sur 67, le client émet depuis 68."],
+["DHCP","Par défaut, quand un client tente-t-il de renouveler son bail (option 58) ?",["À 50 % de la durée du bail","À 87,5 %","À la fin du bail","Jamais, il refait un Discover"],0,"Option 58 (Renewal) = 50 % du bail. Option 59 (Rebinding) = 87,5 %."],
+["DHCP","Où saisit-on ip helper-address ?",["Sur l’interface du routeur qui reçoit les requêtes DHCP des clients","Sur l’interface du routeur côté serveur DHCP","En mode pool DHCP","Sur le switch"],0,"Le relais transforme le broadcast DHCPDISCOVER en unicast vers le serveur situé dans un autre sous-réseau."],
+["DHCP","Quelle commande exclut des adresses du pool sur un routeur Cisco ?",["ip dhcp excluded-address","ip dhcp exclude","dhcp-exclude","network exclude"],0,"On exclut d’abord (adresses statiques : routeur, serveurs), puis on crée le pool (ip dhcp pool), network, default-router, dns-server."],
+["DHCP","Un attaquant envoie de nombreux DHCPDISCOVER avec de fausses adresses MAC pour vider le pool. C’est…",["DHCP starvation","DHCP spoofing","Un relais DHCP","Un NAT dynamique"],0,"Starvation = déni de service (plus d’adresses). Spoofing = faux serveur DHCP (fausse passerelle ou faux DNS, man-in-the-middle)."],
+["NAT","Qu’est-ce qui permet au PAT de partager une seule IP publique entre plusieurs machines ?",["Le numéro de port","L’adresse MAC","Le TTL","Le VLAN"],0,"Chaque traduction est (IP privée:port) ⇄ (IP publique:port), mémorisée dans la table NAT."],
+["NAT","Quelle plage est privée (RFC 1918) ?",["172.16.0.0 – 172.31.255.255","172.16.0.0 – 172.63.255.255","192.169.0.0/16","11.0.0.0/8"],0,"10.0.0.0/8, 172.16.0.0/12 (172.16 → 172.31) et 192.168.0.0/16."],
+["NAT","Pour ICMP (ping), d’où vient le « port » de la traduction PAT ?",["Du champ Identifier de ICMP","Du TTL","Du champ checksum","ICMP n’est jamais traduit"],0,"ICMP n’a pas de port : le routeur utilise l’identifiant du message Echo."],
+["NAT","Quelle commande affiche la table de traduction NAT ?",["show ip nat translations","show nat table","show ip route nat","show running-nat"],0,"Elle liste les entrées (inside local/global, outside local/global)."],
+["IPv6","Compresser 2007:0A8:0:0:0:75C:357:49C3 :",["2007:A8::75C:357:49C3","2007:A8::75C::49C3","2007:A8:0:75C:357:49C3","2007:A8:::75C:357:49C3"],0,"« :: » remplace une suite de zéros et ne peut apparaître qu’une seule fois. Les zéros non significatifs peuvent être omis."],
+["IPv6","MAC 08:00:27:cb:ee:c4 → ID d’interface EUI-64 modifié ?",["0a00:27ff:fecb:eec4","0800:27ff:fecb:eec4","0a00:27cb:eec4:fffe","fe80:0800:27cb:eec4"],0,"On insère fffe au milieu et on inverse le 7ᵉ bit : 08 → 0a."],
+["IPv6","Associez les préfixes : fe80::/64 ; fc00::/7 ; ff00::/8",["Lien local ; locale unique ; multicast","Global ; lien local ; anycast","Multicast ; global ; lien local","Lien local ; multicast ; locale unique"],0,"Le reste (2000::/3) est unicast global."],
+["IPv6","ff02::1 et ff02::2 désignent respectivement…",["Tous les nœuds ; tous les routeurs (lien local)","Tous les routeurs ; tous les nœuds","Loopback ; non spécifiée","Broadcast ; anycast"],0,"ff02 = multicast, permanent, portée lien local. Il n’y a pas de broadcast en IPv6."],
+["IPv6","Un routeur envoie des RA pour du SLAAC. Quelle commande est indispensable sur le routeur ?",["ipv6 unicast-routing","ipv6 dhcp server","ipv6 enable-ra","ip routing"],0,"Sans routage IPv6 activé, le routeur n’émet pas de RA : les hôtes ne reçoivent pas le préfixe."],
+["IPv6","Dans une procédure DAD, un nœud envoie…",["Un NS depuis :: vers l’adresse multicast sollicitée de l’adresse tentative","Un RS vers ff02::2","Un NA vers ff02::1","Un ping vers l’adresse"],0,"Si un nœud possède déjà l’adresse, il répond par NA : l’adresse reste « tentative » et n’est pas utilisée."],
+["IPv6","Quel mécanisme ne présente plus en IPv6 ?",["Checksum de l’entête et fragmentation par les routeurs","Champ Hop Limit","Adresse source","Version"],0,"Le checksum d’entête a disparu (les protocoles supérieurs utilisent un pseudo-entête). La fragmentation est faite par la source ; le routeur renvoie un ICMPv6 Packet Too Big (type 2)."],
+["IPv6","Le Next Header de l’entête IPv6 vaut 58. Cela encapsule…",["ICMPv6","TCP","UDP","OSPF"],0,"58 = ICMPv6 ; 6 = TCP ; 17 = UDP."],
+["ICMPv6","Associez types 133, 134, 135, 136 :",["RS, RA, NS, NA","NS, NA, RS, RA","RA, RS, NA, NS","Echo, Reply, RS, RA"],0,"RS (sollicitation de routeur → ff02::2), RA (annonce → ff02::1 ou unicast), NS, NA. Le NDP remplace ARP (pas d’ARPv6)."],
+["ICMPv6","MTU minimum exigé sur chaque lien IPv6 ?",["1280 octets","576 octets","1500 octets","64 octets"],0,"Les nœuds sans PMTUD se limitent à 1280 octets."],
+["Routage","Métrique et limite de RIP ?",["Nombre de sauts, 15 maximum","Débit, 255","Coût, 65535","Délai, 100"],0,"RIPv2 : multicast 224.0.0.9, supporte les masques. RIPv1 : broadcast, sans masque."],
+["OSPF","Coût OSPF d’une liaison série de 1544 Kbit/s (référence 100 Mbit/s) ?",["64","1","100","15"],0,"10⁸ / 1 544 000 ≈ 64. FastEthernet = 1. Le coût d’un chemin = somme des coûts des interfaces de sortie."],
+["OSPF","Comment un message OSPF Hello est-il envoyé ?",["Directement dans IP, en multicast 224.0.0.5","En UDP port 520","En TCP port 179","En broadcast 255.255.255.255"],0,"OSPF est encapsulé directement dans IP. Hello = type 1 ; 2 DBD ; 3 LSR ; 4 LSU ; 5 LSAck."],
+["OSPF","Quelle commande déclare le réseau 3.0.0.0/8 dans OSPF ?",["network 3.0.0.0 0.255.255.255 area 0","network 3.0.0.0 255.0.0.0 area 0","ospf 3.0.0.0/8","network 3.0.0.0 area 0 mask 8"],0,"OSPF utilise un wildcard mask (inverse du masque), sous router ospf <id>."],
+["OSPF","À quoi sert passive-interface fa4/0 ?",["Ne plus envoyer de Hello vers un LAN sans routeur (le réseau reste annoncé)","Désactiver l’interface","Supprimer le réseau d’OSPF","Changer le coût"],0,"Évite des messages OSPF inutiles vers des serveurs ou PC."],
+["OSPF","OSPF utilise quel algorithme sur sa LSDB ?",["Dijkstra","Bellman-Ford","Prim","Round robin"],0,"État de liens : chaque routeur calcule les plus courts chemins. RIP, lui, est à vecteur de distance."],
+["VLAN","Pourquoi PC0 ne joint pas Laptop0 (même VLAN 20, sur 2 switchs) tant que le lien inter-switch n’est pas configuré ?",["Le lien doit être en mode trunk","Les VLANs sont différents","L’ARP est bloqué","Il manque une passerelle"],0,"Un port access ne transporte qu’un VLAN. Le trunk 802.1q ajoute un tag VLAN. Vérification : show interfaces trunk."],
+["VLAN","Quelle commande configure un routeur en Router-on-a-stick pour le VLAN 10 ?",["Sous-interface G0/1.10 + encapsulation dot1Q 10 + ip address","interface vlan 10 + ip routing","switchport access vlan 10","ip helper-address"],0,"Le switch côté routeur est en trunk, l’IP de la sous-interface est la passerelle du VLAN."],
+["VLAN","Routage inter-VLAN avec switch de couche 3 : étapes ?",["SVI (interface vlan X) avec IP + ip routing","Sous-interfaces dot1Q","Trunk uniquement","STP portfast"],0,"Chaque SVI est la passerelle de son VLAN."],
+["STP","Comment est élu le root bridge ?",["Le plus petit BID (priorité, puis MAC)","Le plus grand BID","Le switch le plus puissant","Le premier allumé"],0,"BID = priorité (32768 par défaut + VLAN, soit 32769 pour VLAN 1) + MAC. On recommande de fixer le root à la main."],
+["STP","Coûts STP (802.1D) : 10 Mbit/s, 100 Mbit/s, 1 Gbit/s, 10 Gbit/s ?",["100, 19, 4, 2","10, 5, 2, 1","19, 4, 2, 1","50, 19, 10, 4"],0,"Le coût d’un chemin = somme des coûts des liens jusqu’au root bridge."],
+["STP","Recommandation sur les ports vers PC ?",["PortFast + BPDU Guard","Trunk + DTP","EtherChannel","Aucune"],0,"PortFast saute listening et learning (2 × 15 s). BPDU Guard coupe le port (err-disabled) s’il reçoit un BPDU."],
+["EtherChannel","Quelles combinaisons LACP forment un EtherChannel ?",["active–active, active–passive","passive–passive","auto–desirable (LACP)","on–active"],0,"passive+passive : personne n’initie la négociation. LACP = IEEE 802.3ad ; PAgP = Cisco (auto/desirable). Max 8 liens par groupe."],
+["EtherChannel","Quelle commande vérifie un EtherChannel ?",["show etherchannel summary","show channel","show interfaces trunk","show spanning-tree"],0,"On voit aussi show interfaces port-channel 1."],
+["DTP","Deux ports en dynamic auto de chaque côté : résultat ?",["Pas de trunk (access)","Trunk","Erreur STP","EtherChannel"],0,"Trunk si au moins un côté est trunk ou dynamic desirable. Recommandation : trunk en dur + switchport nonegotiate."]
+];
+let qs=[],qi=0,sc=0,done=false,filt="Tous";
+const themes=["Tous",...new Set(Q.map(q=>q[0]))];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function startQ(){qs=shuf(Q.filter(q=>filt=="Tous"||q[0]==filt));qi=0;sc=0;renderQ()}
+function renderQ(){
+  const el=$("#qcm");
+  let h='<div class="chips">'+themes.map(t=>`<button class="chip ${t==filt?'on':''}" data-t="${t}">${t}</button>`).join("")+'</div>';
+  if(qi>=qs.length){
+    const p=Math.round(100*sc/qs.length);
+    h+=`<div class="card"><div class="big">${sc} / ${qs.length}</div><p style="text-align:center">${p>=80?"Très bien, tu es prêt ! 🎉":p>=50?"Pas mal, relis les explications des erreurs.":"Courage, refais une série par thème."}</p><div class="row" style="justify-content:center"><button class="btn pri" id="rs">Recommencer</button></div></div>`;
+  } else {
+    const q=qs[qi],o=shuf(q[2].map((t,i)=>[t,i==q[3]]));
+    h+=`<div class="card"><div class="tag">${q[0]} · Question ${qi+1}/${qs.length} · <span class="score">Score ${sc}</span></div><div class="bar"><i style="width:${100*qi/qs.length}%"></i></div><p><b>${q[1]}</b></p><div id="os">`+o.map((x,i)=>`<button class="opt" data-i="${i}">${x[0]}</button>`).join("")+`</div><div id="ex"></div></div>`;
+    el.innerHTML=h;bindQ();
+    el.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      const ok=o[+b.dataset.i][1];
+      el.querySelectorAll(".opt").forEach((x,i)=>{x.disabled=true;if(o[i][1])x.classList.add("ok")});
+      if(!ok)b.classList.add("ko");else sc++;
+      $("#ex").innerHTML=`<div class="exp">${ok?"✅ Correct. ":"❌ Faux. "}${q[4]}</div><div class="row"><button class="btn pri" id="nx">${qi+1<qs.length?"Suivante →":"Résultat"}</button></div>`;
+      $("#nx").onclick=()=>{qi++;renderQ()};
+    });
+    return;
+  }
+  el.innerHTML=h;bindQ();
+  const r=$("#rs");if(r)r.onclick=startQ;
+}
+function bindQ(){$("#qcm").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{filt=c.dataset.t;startQ()})}
+
+/* ---------- TP : scénarios Packet Tracer ---------- */
+const TPS=[
+{t:"TP 1 – OSPF (5 routeurs)",ctx:"Topologie : R1–R2 (1.0.0.0/8), R2–R3 (2.0.0.0/8), R3–R4 (3.0.0.0/8) en FastEthernet 100 Mbit/s ; R1–R5 (4.0.0.0/8) et R5–R4 (5.0.0.0/8) en série 1544 Kbit/s. Débit de référence par défaut.",
+steps:`R1(config)#router ospf 1
+R1(config-router)#network 1.0.0.0 0.255.255.255 area 0
+R1(config-router)#network 4.0.0.0 0.255.255.255 area 0
+(idem sur R2…R5 pour leurs réseaux directement connectés)
+R1#show ip route`,
+qs:[
+["Dans la table de R1, quel est le coût OSPF de la route vers 3.0.0.0/8 ?",["3"],2,"1 (R1) + 1 (R2) + 1 (R3, Fa1/0 vers 3.0.0.0) = 3."],
+["Quel routeur (adresse du saut suivant) R1 utilise-t-il pour 3.0.0.0/8 ?",["1.0.0.2","r2"],1,"Via R2 (1.0.0.2) : chemin tout FastEthernet."],
+["Coût du chemin R1 → 3.0.0.0/8 via R5 et R4 ? (série = 64)",["129"],2,"64 + 64 + 1 = 129. C’est pour cela que le chemin par R2 gagne."],
+["Vous exécutez « shutdown » sur Fa0/0 de R1. Quel sera alors le coût vers 3.0.0.0/8 ?",["129"],2,"Le seul chemin restant passe par R5, d’où 129 : OSPF a convergé automatiquement."],
+["Quelle commande, sous router ospf, empêche l’envoi de Hello sur Fa4/0 ?",["passive-interface fa4/0","passive-interface fastethernet4/0"],2,"passive-interface <interface>."]]},
+{t:"TP 2 – VLAN et trunk",ctx:"Switch1 et Switch2 sont reliés par G0/1. PC0 (192.168.20.10) et Laptop0 (192.168.20.40) sont dans le VLAN 20, un sur chaque switch. VLANs créés sur les deux, ping PC0 → Laptop0 : échec.",
+steps:`Switch1#show vlan brief
+Switch1#show interfaces trunk
+→ aucun trunk affiché`,
+qs:[
+["Quelle commande, sous interface G0/1, corrige le problème ?",["switchport mode trunk"],3,"Le port est en access par défaut : un seul VLAN, pas de tag 802.1q."],
+["Après correction, quelle commande confirme l’état du trunk ?",["show interfaces trunk"],2,"Elle montre les ports trunk, le VLAN natif et les VLANs autorisés."],
+["PC0 fait un ARP en broadcast. Sur quels VLANs est-il diffusé ?",["20","vlan 20","vlan20"],2,"Uniquement sur le VLAN 20 (un VLAN = un domaine de broadcast)."]]},
+{t:"TP 3 – Router-on-a-stick",ctx:"Un routeur R1 (G0/0 relié au switch) doit router VLAN 10 (192.168.10.0/24) et VLAN 20 (192.168.20.0/24). Les passerelles seront .254. Le port du switch vers R1 est G0/1.",
+steps:`Switch(config)#interface g0/1
+Switch(config-if)#switchport mode trunk
+R1(config)#interface g0/0.10
+R1(config-subif)#encapsulation dot1Q 10
+R1(config-subif)#ip address 192.168.10.254 255.255.255.0
+R1(config)#interface g0/0
+R1(config-if)#no shutdown`,
+qs:[
+["Quelle commande sur la sous-interface g0/0.20 associe le VLAN 20 ?",["encapsulation dot1q 20"],3,"encapsulation dot1Q <id-vlan>."],
+["Passerelle par défaut des PC du VLAN 20 ?",["192.168.20.254"],2,"L’IP de la sous-interface du VLAN."],
+["Que voit-on dans show ip route pour le VLAN 10 ? (une lettre)",["c"],2,"C : directement connecté (192.168.10.0/24 via g0/0.10)."]]},
+{t:"TP 4 – STP",ctx:"Trois switchs en triangle, liens FastEthernet. S1 : priorité 32769, MAC 00D0.BCCB.8668. S2 : 32769, 0010.1182.9031. S3 : 32769, 0040.0B09.DD1D.",
+steps:`S1#show spanning-tree vlan 1
+→ comparer les « Bridge ID » (priorité + MAC)`,
+qs:[
+["Quel switch est élu root bridge ? (S1, S2 ou S3)",["s2"],3,"Priorités égales : plus petite MAC → 0010.1182.9031 = S2."],
+["Coût du chemin de S1 vers le root si le lien S1–S2 est FastEthernet (802.1D) ?",["19"],2,"Un lien Fa = 19."],
+["Si on coupe le lien S1–S2, coût du nouveau chemin S1→S3→S2 (tout Fa) ?",["38"],2,"19 + 19."],
+["Commande à mettre sur un port vers un PC pour éviter les 30 s de convergence ?",["spanning-tree portfast"],2,"On y ajoute BPDU Guard : spanning-tree bpduguard enable."]]},
+{t:"TP 5 – EtherChannel LACP",ctx:"Switch0 et Switch2 sont reliés par 3 liens (fa0/1-3). Certains ports sont désactivés par STP car le groupe n’existe pas.",
+steps:`Switch0(config)#interface range fa0/1-3
+Switch0(config-if-range)#channel-group 1 mode ???
+Switch0(config)#interface port-channel 1
+Switch0(config-if)#switchport mode trunk
+(idem sur Switch2 avec un mode compatible)`,
+qs:[
+["Quel mot-clé active LACP côté qui initie la négociation ?",["active"],3,"active (initie) ou passive (répond). passive–passive ne marche pas."],
+["Quelle commande vérifie le groupe (flags SU, protocole LACP) ?",["show etherchannel summary"],2,"SU = Layer2, in use. Les ports sont notés (P) s’ils sont agrégés."],
+["Nombre maximal d’interfaces dans un groupe ?",["8"],2,"Jusqu’à 8 interfaces (et 6 groupes sur un 2960)."]]},
+{t:"TP 6 – DHCP sur routeur",ctx:"Réseau 190.160.1.0/24. R1 (G0/0) a l’IP la plus haute. Le pool doit distribuer 190.160.1.10 à .90. Pas de DNS ni de bail défini.",
+steps:`R1(config)#interface g0/0
+R1(config-if)#ip address ? 255.255.255.0
+R1(config)#ip dhcp excluded-address 190.160.1.1 190.160.1.9
+R1(config)#ip dhcp excluded-address 190.160.1.91 190.160.1.254
+R1(config)#ip dhcp pool lan1`,
+qs:[
+["IP à donner à G0/0 (plus grande adresse d’hôte du /24) ?",["190.160.1.254"],2,"Broadcast = .255, donc dernière adresse hôte = .254."],
+["Commande du pool pour déclarer le réseau (avec masque en /24) ?",["network 190.160.1.0 255.255.255.0","network 190.160.1.0 /24"],3,"network <réseau> <masque>."],
+["Commande du pool pour la passerelle par défaut ?",["default-router 190.160.1.254"],3,"default-router <IP de G0/0>."],
+["Commande affichant les adresses déjà attribuées ?",["show ip dhcp binding"],2,"Elle lie IP et MAC aux baux en cours."]]},
+{t:"TP 7 – PAT sur routeur",ctx:"LAN privé 192.168.1.0/24 sur G0/0 (192.168.1.254). G0/1 a l’IP publique 5.255.255.254. PC0 (192.168.1.5) interroge 5.5.5.5 en DNS depuis le port 1030.",
+steps:`R1(config)#access-list 1 permit 192.168.1.0 0.0.0.255
+R1(config)#ip nat inside source list 1 interface g0/1 overload
+R1(config)#interface g0/0
+R1(config-if)#ip nat inside
+R1(config)#interface g0/1
+R1(config-if)#ip nat outside`,
+qs:[
+["Quelle adresse source voit Server0 (5.5.5.5) ?",["5.255.255.254"],2,"L’IP publique de G0/1 remplace 192.168.1.5."],
+["À la réponse, quelle IP destination devient 192.168.1.5 ? (celle de la requête reçue par le routeur)",["5.255.255.254"],2,"Le routeur retraduit la destination grâce à sa table NAT."],
+["Quel port source apparaît dans la traduction (même numéro si libre) ?",["1030"],2,"Le routeur garde si possible le port d’origine."],
+["Quel mot-clé de la commande ip nat inside source active le PAT ?",["overload"],2,"overload = PAT (« surcharge du NAT »)."]]},
+{t:"TP 8 – IPv6 SLAAC",ctx:"R1 a G0/0 = 2022:2222:4444:6666::1/64. PC0 a la MAC 08:00:27:cb:ee:c4. Le routage IPv6 vient d’être activé.",
+steps:`R1(config)#interface g0/0
+R1(config-if)#ipv6 address 2022:2222:4444:6666::1/64
+R1(config-if)#no shutdown
+R1(config)#ipv6 unicast-routing
+PC0> ipv6config /renew`,
+qs:[
+["Commande à activer sur le routeur pour qu’il envoie des RA ?",["ipv6 unicast-routing"],2,"Sans elle, pas de RA."],
+["Adresse de lien local de PC0 (EUI-64) ? ex. fe80::...",["fe80::a00:27ff:fecb:eec4"],3,"0a00:27ff:fecb:eec4 compressé en a00:27ff:fecb:eec4."],
+["Adresse multicast sollicitée associée à PC0 (utilisée par DAD) ?",["ff02::1:ffcb:eec4"],3,"ff02::1:ff + 3 derniers octets (cb:ee:c4)."],
+["Vers quelle adresse un RS est-il envoyé ?",["ff02::2"],2,"Tous les routeurs du lien."],
+["Passerelle par défaut de PC0 après SLAAC ?",["fe80::1","adresse de lien local du routeur","lien local du routeur"],2,"C’est l’adresse source (lien local) du RA, pas le préfixe global."]]}
+];
+let tpDone={};
+function normA(s){return s.toLowerCase().replace(/[’']/g,"").replace(/\s+/g,"").replace(/\.+$/,"")}
+function renderT(){
+  const el=$("#tp");let tot=0,got=0;
+  TPS.forEach((t,ti)=>t.qs.forEach((q,qi)=>{tot+=q[2];if(tpDone[ti+"-"+qi])got+=q[2]}));
+  let h=`<div class="card"><b>Exercices type « Packet Tracer »</b><br><span class="sub">Lis la situation, rejoue la config dans ta tête (ou dans PT), puis entre le résultat. Tu gagnes les points si la réponse est bonne. Réponse insensible à la casse et aux espaces.</span><div class="big"><span class="score">${got}</span> / ${tot} pts</div><div class="bar"><i style="width:${100*got/tot}%"></i></div><button class="btn" id="rt">Réinitialiser</button></div>`;
+  TPS.forEach((t,ti)=>{
+    h+=`<div class="card"><div class="tag">${t.t}</div><p>${t.ctx}</p><pre>${t.steps.replace(/</g,"&lt;")}</pre>`;
+    t.qs.forEach((q,qi)=>{
+      const k=ti+"-"+qi,ok=tpDone[k];
+      h+=`<div style="margin-top:12px"><b>${q[0]}</b> <span class="tag">(${q[2]} pt${q[2]>1?"s":""})</span><div class="row"><input type="text" data-k="${k}" placeholder="Ta réponse" value="${ok?q[1][0]:""}" ${ok?"disabled class=ok":""}><button class="btn pri" data-c="${k}" ${ok?"disabled":""}>Valider</button></div><div class="fb" id="f${k}">${ok?"✅ +"+q[2]+" pts – "+q[3]:""}</div></div>`;
+    });
+    h+="</div>";
+  });
+  el.innerHTML=h;
+  $("#rt").onclick=()=>{tpDone={};renderT()};
+  el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.c,[ti,qi]=k.split("-").map(Number),q=TPS[ti].qs[qi];
+    const inp=el.querySelector(`input[data-k="${k}"]`),v=normA(inp.value);
+    if(q[1].some(a=>normA(a)==v)&&v){tpDone[k]=1;const y=window.scrollY;renderT();window.scrollTo(0,y)}
+    else{inp.classList.add("ko");$("#f"+k).innerHTML=`❌ Pas tout à fait. <details><summary>Voir la réponse</summary>${q[1][0]} – ${q[3]}</details>`}
+  });
+}
+/* ---------- navigation ---------- */
+function tab(w){$("#qcm").hidden=w!="q";$("#tp").hidden=w!="t";$("#tq").classList.toggle("on",w=="q");$("#tt").classList.toggle("on",w=="t");if(w=="t")renderT()}
+$("#tq").onclick=()=>tab("q");$("#tt").onclick=()=>tab("t");
+startQ();
+</script>
+</body>
+</html>
